@@ -1,6 +1,7 @@
 # Publishes a numbered Artu for Android release (the file the HFA Tech website links to).
-# Start it by pushing a tag that matches the app's versionName, e.g.:   git tag v1.0.0 && git push origin v1.0.0
-# (or Actions → "Android release" → Run workflow, giving the version).
+# It runs by itself when a push to main carries a versionName that has no release yet (so: raise versionName in
+# app/build.gradle.kts and push = publish). You can also push a tag that matches versionName (git tag v1.0.1 &&
+# git push origin v1.0.1) or use Actions → "Android release" → Run workflow.
 #
 # Signing: if these repository secrets exist, the APK is signed with YOUR key (updates then always install over
 # the previous version):
@@ -14,6 +15,7 @@ name: Android release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -48,19 +50,28 @@ jobs:
         id: ver
         env:
           INPUT_VERSION: ${{ github.event.inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          if [ -n "$INPUT_VERSION" ]; then V="$INPUT_VERSION"; else V="${GITHUB_REF_NAME#v}"; fi
           APPV=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ -n "$INPUT_VERSION" ]; then V="$INPUT_VERSION"; elif [ "$GITHUB_REF_TYPE" = "tag" ]; then V="${GITHUB_REF_NAME#v}"; else V="$APPV"; fi
           if [ "$V" != "$APPV" ]; then echo "::error::Release $V does not match versionName $APPV in app/build.gradle.kts"; exit 1; fi
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "Publishing Artu for Android $V"
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ -z "$INPUT_VERSION" ] && gh release view "v$V" >/dev/null 2>&1; then
+            echo "Release v$V already exists: nothing to publish (raise versionName to publish a new one)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Publishing Artu for Android $V"
+          fi
 
       - name: Run the core tests
+        if: steps.ver.outputs.skip != 'true'
         run: |
           chmod +x gradlew
           ./gradlew :core:test --stacktrace
 
       - name: Build the APK (signed with your key when the secrets exist)
+        if: steps.ver.outputs.skip != 'true'
         id: build
         env:
           KEYSTORE_BASE64: ${{ secrets.ARTU_KEYSTORE_BASE64 }}
@@ -85,6 +96,7 @@ jobs:
           stat -c %s "Artu-Android-$V.apk"
 
       - name: Check no keys are inside the APK
+        if: steps.ver.outputs.skip != 'true'
         run: |
           V="${{ steps.ver.outputs.version }}"
           mkdir -p /tmp/apk && unzip -q -o "Artu-Android-$V.apk" -d /tmp/apk
@@ -93,6 +105,7 @@ jobs:
           fi
 
       - name: Publish the release
+        if: steps.ver.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

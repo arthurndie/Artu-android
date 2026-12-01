@@ -132,8 +132,9 @@ lives only in your repository's encrypted **Secrets**, and the workflow deletes 
    | `ARTU_KEY_ALIAS` | `artu` (the alias you chose) |
    | `ARTU_KEY_PASSWORD` | the key password (the same as the keystore password if you pressed Enter) |
 
-4. Publish a version: change `versionName` (and raise `versionCode`) in `app/build.gradle.kts`, then push a tag with
-   the same number, e.g. `git tag v1.0.1 && git push origin v1.0.1` (or **Actions → Android release → Run workflow**).
+4. Publish a version: change `versionName` (and raise `versionCode`) in `app/build.gradle.kts` and push to `main`:
+   a new version number is published by itself (you can also push a tag such as `v1.0.1`, or use
+   **Actions → Android release → Run workflow**).
    GitHub builds it, signs it with your key and publishes the release `v1.0.1` with `Artu-Android-1.0.1.apk` and its
    `.sha256` fingerprint, ready for the website. Then delete `artu-release.txt` from your PC (keep the `.jks` safe).
    Without the four secrets, the same workflow publishes the tested debug build as a **beta** instead.
