@@ -88,7 +88,7 @@
     <string name="key_removed">Clé supprimée.</string>
     <string name="activated">Activé : le cerveau gratuit intégré est actif.</string>
     <string name="not_activated">Pas encore activé.</string>
-    <string name="activation_note">Le cerveau intégré est gratuit avec une clé d\'accès du site HFA Tech (quota quotidien). L\'activation n\'envoie qu\'un numéro d\'installation aléatoire, la version de l\'appli et « Android NN » — et votre e-mail seulement si vous l\'écrivez.</string>
+    <string name="activation_note">Le cerveau intégré est gratuit avec une clé d\'accès du site HFA Tech (quota quotidien). L\'activation n\'envoie qu\'un numéro d\'installation aléatoire, la version de l\'appli et le numéro de votre version d\'Android — et votre e-mail seulement si vous l\'écrivez.</string>
     <string name="passkey">Clé d\'accès, ex. HFA-7KQ2-9MXD</string>
     <string name="contact_optional">E-mail pour le support (facultatif)</string>
     <string name="activate">Activer</string>
@@ -204,7 +204,7 @@
     <string name="cancel">Annuler</string>
     <string name="ob_welcome">Bienvenue dans Artu</string>
     <string name="ob_welcome_text">Votre assistant vocal qui agit sur ce téléphone : applis, messages (toujours après votre oui), alarmes, fichiers, documents Office, photos et vidéos — en français et en anglais.</string>
-    <string name="ob_disclosure">Pour utiliser le cerveau gratuit intégré, Artu enregistre cette installation auprès du site HFA Tech (un numéro aléatoire, la version de l\'appli, « Android NN ») et vérifie une fois par jour. Vos demandes vont au service d\'IA que vous utilisez ; rien d\'autre n\'est collecté. Les actions risquées demandent toujours d\'abord.</string>
+    <string name="ob_disclosure">Pour utiliser le cerveau gratuit intégré, Artu enregistre cette installation auprès du site HFA Tech (un numéro aléatoire, la version de l\'appli, le numéro de votre version d\'Android) et vérifie une fois par jour. Vos demandes vont au service d\'IA que vous utilisez ; rien d\'autre n\'est collecté. Les actions risquées demandent toujours d\'abord.</string>
     <string name="ob_accept">Je comprends et j\'accepte</string>
     <string name="ob_language">Choisissez la langue</string>
     <string name="ob_brain">Donnez un cerveau à Artu</string>
