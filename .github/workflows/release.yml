@@ -1,16 +1,28 @@
-# Manual: Actions → "Signed release APK" → Run workflow.
-# Builds a release APK signed with YOUR keystore, which lives only in the repository's secrets (never in the code):
+# Publishes a numbered Artu for Android release (the file the HFA Tech website links to).
+# Start it by pushing a tag that matches the app's versionName, e.g.:   git tag v1.0.0 && git push origin v1.0.0
+# (or Actions → "Android release" → Run workflow, giving the version).
+#
+# Signing: if these repository secrets exist, the APK is signed with YOUR key (updates then always install over
+# the previous version):
 #   ARTU_KEYSTORE_BASE64   the .jks file, base64-encoded
 #   ARTU_KEYSTORE_PASSWORD the keystore password
 #   ARTU_KEY_ALIAS         the key alias (e.g. artu)
 #   ARTU_KEY_PASSWORD      the key password
-name: Signed release APK
+# Without them, the tested debug build is published and marked as a beta: each such build has a different
+# signature, so people must uninstall the previous beta before installing a newer one.
+name: Android release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (must match versionName in app/build.gradle.kts), e.g. 1.0.0"
+        required: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   release:
@@ -32,46 +44,71 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Check that the signing secrets exist
+      - name: Work out the version and check it matches the app
+        id: ver
         env:
-          KEYSTORE_BASE64: ${{ secrets.ARTU_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ARTU_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ARTU_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ARTU_KEY_PASSWORD }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [ -z "${!v}" ]; then echo "::error::The secret ARTU_${v} is missing. See README → Signing a release."; exit 1; fi
-          done
+          if [ -n "$INPUT_VERSION" ]; then V="$INPUT_VERSION"; else V="${GITHUB_REF_NAME#v}"; fi
+          APPV=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "$V" != "$APPV" ]; then echo "::error::Release $V does not match versionName $APPV in app/build.gradle.kts"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Publishing Artu for Android $V"
 
-      - name: Put the keystore on this build machine (temporary)
+      - name: Run the core tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:test --stacktrace
+
+      - name: Build the APK (signed with your key when the secrets exist)
+        id: build
         env:
           KEYSTORE_BASE64: ${{ secrets.ARTU_KEYSTORE_BASE64 }}
-        run: echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/artu-release.jks"
-
-      - name: Test and build the signed release APK
-        env:
-          ARTU_KEYSTORE_PATH: ${{ runner.temp }}/artu-release.jks
           ARTU_KEYSTORE_PASSWORD: ${{ secrets.ARTU_KEYSTORE_PASSWORD }}
           ARTU_KEY_ALIAS: ${{ secrets.ARTU_KEY_ALIAS }}
           ARTU_KEY_PASSWORD: ${{ secrets.ARTU_KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew :core:test :app:assembleRelease --stacktrace
+          V="${{ steps.ver.outputs.version }}"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ARTU_KEYSTORE_PASSWORD" ] && [ -n "$ARTU_KEY_ALIAS" ] && [ -n "$ARTU_KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/artu-release.jks"
+            ARTU_KEYSTORE_PATH="$RUNNER_TEMP/artu-release.jks" ./gradlew :app:assembleRelease --stacktrace
+            rm -f "$RUNNER_TEMP/artu-release.jks"
+            cp app/build/outputs/apk/release/app-release.apk "Artu-Android-$V.apk"
+            echo "signed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing secrets: publishing the debug build as a beta."
+            ./gradlew :app:assembleDebug --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk "Artu-Android-$V.apk"
+            echo "signed=no" >> "$GITHUB_OUTPUT"
+          fi
+          sha256sum "Artu-Android-$V.apk" | tee "Artu-Android-$V.apk.sha256"
+          stat -c %s "Artu-Android-$V.apk"
 
-      - name: Remove the keystore copy
-        if: always()
-        run: rm -f "$RUNNER_TEMP/artu-release.jks"
-
-      - name: Name the APK and print its fingerprint
+      - name: Check no keys are inside the APK
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Artu-Android-1.0.0.apk
-          sha256sum Artu-Android-1.0.0.apk | tee Artu-Android-1.0.0.apk.sha256
+          V="${{ steps.ver.outputs.version }}"
+          mkdir -p /tmp/apk && unzip -q -o "Artu-Android-$V.apk" -d /tmp/apk
+          if grep -rIlaE "gsk_[A-Za-z0-9]{20}|AIza[0-9A-Za-z_-]{30}|sk-ant-[A-Za-z0-9_-]{20}|sk-[A-Za-z0-9]{32}|csk-[A-Za-z0-9]{20}" /tmp/apk; then
+            echo "::error::Something that looks like an API key is inside the APK"; exit 1
+          fi
 
-      - name: Upload the signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Artu-release-apk
-          path: |
-            Artu-Android-1.0.0.apk
-            Artu-Android-1.0.0.apk.sha256
-          if-no-files-found: error
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          SHA=$(cut -d' ' -f1 "Artu-Android-$V.apk.sha256")
+          if [ "${{ steps.build.outputs.signed }}" = "yes" ]; then
+            SIGN="Signed with the HFA Tech release key: future versions install over this one."; PRE=""
+          else
+            SIGN="Beta build signed with a temporary key: uninstall the previous Artu beta before installing this one."; PRE="--prerelease"
+          fi
+          NOTES="Artu for Android $V. Download it from https://hfatech.pages.dev/apps/artu-android/
+
+          SHA-256: $SHA
+
+          $SIGN"
+          gh release view "v$V" >/dev/null 2>&1 && gh release delete "v$V" --yes
+          gh release create "v$V" "Artu-Android-$V.apk" "Artu-Android-$V.apk.sha256" --target "$GITHUB_SHA" $PRE \
+            --title "Artu for Android $V" --notes "$NOTES"
