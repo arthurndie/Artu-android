@@ -1,0 +1,24 @@
+# Build output
+build/
+.gradle/
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+
+# Secrets: never commit these
+*.jks
+*.keystore
+*.p12
+keystore.properties
+key.txt
+default_key.txt*
+.dev.vars
+.env

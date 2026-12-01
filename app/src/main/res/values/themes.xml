@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppCompat theme so the in-app language switch also works on Android 8–12. The look itself is drawn by Compose. -->
+    <style name="Theme.Artu" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/artu_bg</item>
+        <item name="android:statusBarColor">@color/artu_bg</item>
+        <item name="android:navigationBarColor">@color/artu_bg</item>
+        <item name="colorPrimary">@color/artu_violet</item>
+        <item name="colorAccent">@color/artu_orange</item>
+    </style>
+</resources>

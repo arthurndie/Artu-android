@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The desktop Artu palette (ui.py) -->
+    <color name="artu_bg">#1B1833</color>
+    <color name="artu_card">#262248</color>
+    <color name="artu_violet">#8B7DFF</color>
+    <color name="artu_orange">#F97316</color>
+    <color name="launcher_background">#1B1833</color>
+</resources>

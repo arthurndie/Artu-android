@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Places a file may be shared from. A file is only shared when you press Open / Share (or approve an install). -->
+<paths>
+    <external-path name="storage" path="." />
+    <external-files-path name="app_files" path="." />
+    <files-path name="private_out" path="out/" />
+    <cache-path name="cache" path="." />
+</paths>

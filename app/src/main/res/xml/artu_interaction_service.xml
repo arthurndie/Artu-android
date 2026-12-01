@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets Android offer Artu as the default digital assistant (long-press power or home opens Artu, listening). -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="com.hfatech.artu.assist.ArtuRecognitionService"
+    android:sessionService="com.hfatech.artu.assist.ArtuSessionService"
+    android:settingsActivity="com.hfatech.artu.MainActivity"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false"
+    android:supportsLocalInteraction="false" />
