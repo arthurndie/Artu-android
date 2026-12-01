@@ -1,4 +1,5 @@
 # On every push: run the :core tests and build a debug APK you can install (download it from the run's "Artifacts").
+# On a push to main, the APK is also published as the "Test build" pre-release, so it has a direct download link.
 name: Android build
 
 on:
@@ -37,6 +38,19 @@ jobs:
       - name: Build the debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
 
+      - name: Check the APK (name, version, permissions, no keys inside)
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          ls -l "$APK"
+          "$AAPT2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|application-label-fr|uses-permission|launchable-activity)" | sort -u || true
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | grep -E "E: (activity|service|receiver|provider)|android:name\(0x01010003\)=\"com.hfatech" | head -60 || true
+          mkdir -p /tmp/apk && unzip -q -o "$APK" -d /tmp/apk
+          if grep -rIlaE "gsk_[A-Za-z0-9]{20}|AIza[0-9A-Za-z_-]{30}|sk-ant-[A-Za-z0-9_-]{20}|sk-[A-Za-z0-9]{32}|csk-[A-Za-z0-9]{20}" /tmp/apk; then
+            echo "::error::Something that looks like an API key is inside the APK"; exit 1
+          fi
+          echo "No API keys found inside the APK."
+
       - name: Upload the APK
         uses: actions/upload-artifact@v4
         with:
@@ -50,3 +64,29 @@ jobs:
         with:
           name: core-test-report
           path: core/build/reports/tests/
+
+  test-build:
+    # Publishes the newest debug APK as the "Test build" pre-release (replaced on every push to main).
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Get the APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Artu-debug-apk
+          path: apk
+
+      - name: Publish the Test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp "$(ls apk/*.apk | head -1)" Artu-Android-test.apk
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build Artu-Android-test.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Artu for Android - test build" \
+            --notes "Test build of Artu for Android, made automatically from commit ${GITHUB_SHA::7}. It is signed with a test (debug) key: before installing a future signed release, uninstall this one."

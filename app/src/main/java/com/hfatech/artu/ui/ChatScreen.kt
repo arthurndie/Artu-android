@@ -26,9 +26,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,7 +167,7 @@ fun ChatScreen(
                     }
                 }, contentAlignment = Alignment.Center) {
                 when {
-                    canSend -> Icon(Icons.Filled.Send, stringResource(R.string.send), tint = Color.White)
+                    canSend -> Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.send), tint = Color.White)
                     busy -> Icon(painterResource(R.drawable.ic_stop), stringResource(R.string.stop), tint = Color.White)
                     else -> Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.talk), tint = Color.White)
                 }

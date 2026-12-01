@@ -95,12 +95,12 @@ fun DrawScope.paintFace(state0: String, t: Float, glow: Boolean = true) {
         when {
             state == "happy" -> drawPath(Path().apply {
                 moveTo(u(x - 4.6f, y + 2.2f).x, u(x - 4.6f, y + 2.2f).y)
-                quadraticBezierTo(u(x, y - 5.2f).x, u(x, y - 5.2f).y, u(x + 4.6f, y + 2.2f).x, u(x + 4.6f, y + 2.2f).y)
+                quadraticTo(u(x, y - 5.2f).x, u(x, y - 5.2f).y, u(x + 4.6f, y + 2.2f).x, u(x + 4.6f, y + 2.2f).y)
             }, INK, style = pen)
             state == "sleeping" || blink -> drawPath(Path().apply {
                 moveTo(u(x - 4.2f, y).x, u(x - 4.2f, y).y)
                 val dy = if (state == "sleeping") 3.2f else 0.6f
-                quadraticBezierTo(u(x, y + dy).x, u(x, y + dy).y, u(x + 4.2f, y).x, u(x + 4.2f, y).y)
+                quadraticTo(u(x, y + dy).x, u(x, y + dy).y, u(x + 4.2f, y).x, u(x + 4.2f, y).y)
             }, INK, style = pen)
             else -> {
                 val h = mapOf("listening" to 5.6f, "sad" to 4.3f)[state] ?: 5f
@@ -135,7 +135,7 @@ fun DrawScope.paintFace(state0: String, t: Float, glow: Boolean = true) {
         }
         "sad" -> drawPath(Path().apply {
             moveTo(u(-5.2f, my + 4.2f).x, u(-5.2f, my + 4.2f).y)
-            quadraticBezierTo(u(0f, my - 1.6f).x, u(0f, my - 1.6f).y, u(5.2f, my + 4.2f).x, u(5.2f, my + 4.2f).y)
+            quadraticTo(u(0f, my - 1.6f).x, u(0f, my - 1.6f).y, u(5.2f, my + 4.2f).x, u(5.2f, my + 4.2f).y)
         }, INK, style = pen)
         "listening" -> drawOval(INK, topLeft = u(-2.6f, my + 1.6f - 3.1f), size = Size(5.2f * s, 6.2f * s))
         "speaking" -> {
@@ -146,13 +146,13 @@ fun DrawScope.paintFace(state0: String, t: Float, glow: Boolean = true) {
         }
         "thinking" -> drawPath(Path().apply {
             moveTo(u(-3.6f, my + 2f).x, u(-3.6f, my + 2f).y)
-            quadraticBezierTo(u(-1.2f, my + 0.2f).x, u(-1.2f, my + 0.2f).y, u(0.6f, my + 2f).x, u(0.6f, my + 2f).y)
-            quadraticBezierTo(u(2.4f, my + 3.8f).x, u(2.4f, my + 3.8f).y, u(4.4f, my + 1.6f).x, u(4.4f, my + 1.6f).y)
+            quadraticTo(u(-1.2f, my + 0.2f).x, u(-1.2f, my + 0.2f).y, u(0.6f, my + 2f).x, u(0.6f, my + 2f).y)
+            quadraticTo(u(2.4f, my + 3.8f).x, u(2.4f, my + 3.8f).y, u(4.4f, my + 1.6f).x, u(4.4f, my + 1.6f).y)
         }, INK, style = pen)
         "sleeping" -> drawCircle(INK, 1.8f * s, u(0f, my + 1.8f))
         else -> drawPath(Path().apply {
             moveTo(u(-5f, my).x, u(-5f, my).y)
-            quadraticBezierTo(u(0f, my + 5.6f).x, u(0f, my + 5.6f).y, u(5f, my).x, u(5f, my).y)
+            quadraticTo(u(0f, my + 5.6f).x, u(0f, my + 5.6f).y, u(5f, my).x, u(5f, my).y)
         }, INK, style = pen)
     }
     // extras
